@@ -1,0 +1,17 @@
+{
+  "name": "gpt-ui-assets",
+  "displayName": "GPT UI Assets",
+  "version": "5.9.0",
+  "description": "Design platform-native phone, tablet, foldable, desktop-app and web UIs with GPT (API key or the local Codex CLI) and turn them into production assets: every icon, illustration and background redrawn 1:1 (never cropped), SVG/VectorDrawable icons, app icons, frame/Lottie/AVD animation, fonts, theme code and a screenshot diff for a 1:1 build.",
+  "author": {
+    "name": "Shakibuzzaman",
+    "url": "https://github.com/Shakibuzzaman3104"
+  },
+  "homepage": "https://github.com/Shakibuzzaman3104/gpt-ui-assets",
+  "repository": "https://github.com/Shakibuzzaman3104/gpt-ui-assets",
+  "suggestedPrompts": [
+    "Design a platform-native mobile home screen mockup with GPT",
+    "Turn this approved mockup into 1:1 production assets, icons, and theme tokens",
+    "Generate App Store and Google Play screenshots from my app captures"
+  ]
+}

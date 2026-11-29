@@ -299,10 +299,18 @@ _TRUE = ("1", "true", "yes", "on")
 @functools.cache
 def _config():
     cfg = {}
+    explicit = "GPTKIT_CONFIG" in os.environ
     path = Path(os.environ.get("GPTKIT_CONFIG", "~/.config/gptkit/env")).expanduser()
-    if path.is_dir():
+    try:
+        is_dir = path.is_dir()
+        exists = path.exists()
+    except OSError as e:
+        if explicit:
+            sys.exit(f"gptkit: can't read config file {path}: {e}")
+        is_dir = exists = False
+    if is_dir:
         sys.exit(f"gptkit: GPTKIT_CONFIG points at a directory, not a file: {path} (did you mean {path / 'env'}?)")
-    if path.exists():
+    if exists:
         try:
             text = path.read_text()
         except (OSError, ValueError) as e:

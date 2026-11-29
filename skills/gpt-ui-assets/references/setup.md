@@ -36,6 +36,14 @@ uses `codex exec` with an ephemeral read-only workspace and no API key. Text, vi
 login; image generation uses Codex's `image_gen` tool. The local image tool has no fidelity, exact-size, quality, or
 candidate-count controls, so prefer the API for pixel-exact asset work (`forge`, `fix`, `sequence`). Parallel variants stay apart (each run's image is read from its own thread folder under `$CODEX_HOME/generated_images`). `$CODEX_HOME` can point at a non-default Codex home; `GPTKIT_CODEX` names the binary (`none` disables the backend). When the plan refuses a model, the kit switches to `gpt-6-luna` for the rest of the run. Calls are logged to the ledger at $0 (plan quota).
 
+### Sandboxed terminals (Antigravity)
+
+Commands that call the API, run the local Codex CLI, launch headless Chrome/Playwright, or read/write
+`~/.config/gptkit/env` and `~/.cache/gptkit` (`setup`, `doctor`, `mockup`, `forge`, `svg`, `critique`, `research`,
+`stage`, first-time `fonts`, etc.) need network, browser, or home-config access, so run them outside a restrictive
+sandbox. Pure offline commands (`status`, `sheet`, `redline`, `compare`, `export`, `trace`, `rig`, `tokens`, `gallery`)
+work inside the sandbox.
+
 ## Optional tools (each used when present)
 
 - **Headless Chrome/Chromium** renders SVG with real alpha and plays Lottie through lottie-web (`GPTKIT_CHROME` sets its path).

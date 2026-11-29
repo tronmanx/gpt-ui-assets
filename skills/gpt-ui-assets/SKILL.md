@@ -23,9 +23,9 @@ accept "GPT can't" as the end of the road:
 | Exact colours, fonts, geometry, theme code, 1:1 check of the built screen | Measurement from pixels (`tokens`, `fonts`, `redline`, `compare`) plus you, the engineer |
 | Anything a human must judge | You: Read every review sheet before handing anything over |
 
-`K` is `scripts/gptkit.py` inside this skill's base directory (the folder holding this SKILL.md; Claude Code prints it
-as "Base directory for this skill" when the skill loads, whether it was installed as a plugin or copied into
-`~/.claude/skills`). Every command documents itself with `python3 $K <cmd> -h`.
+`K` is `scripts/gptkit.py` inside this skill's base directory (the folder holding this `SKILL.md`, whether installed as
+a plugin or linked into `~/.claude/skills`, `~/.gemini/config/skills`, or `.agents/skills`). Every command documents
+itself with `python3 $K <cmd> -h`.
 ```bash
 K="<this skill's base directory>/scripts/gptkit.py"
 ```
@@ -144,17 +144,20 @@ python3 $K compare ui-assets/build/home shot.png               # also flags wron
 
 ## Working with the user
 
-- If the `attachment-preview` mod is installed (it ships in this repo under `mods/`), every picture a gptkit command
-  prints lands in its pane as one grid: variants side by side, picks compared A–D, transparent assets on a checker,
-  light or dark backdrop, icons as a contact sheet, with aspect and QA per picture. Point the user at it
-  (`/attachments`) when showing variants; `/attachments add <folder>` shows a whole output folder.
+- In Claude Code, if the `attachment-preview` mod is installed (it ships in this repo under `mods/`), every picture a
+  gptkit command prints lands in its pane as one grid: variants side by side, picks compared A–D, transparent assets on
+  a checker, light or dark backdrop, icons as a contact sheet, with aspect and QA per picture. Point the user at it
+  (`/attachments`) when showing variants; `/attachments add <folder>` shows a whole output folder. In other hosts (such
+  as Antigravity), inspect review sheets and variants with your file-reading tool, share clickable file links, and point
+  the user at the gallery page (`ui-assets/index.html`).
 
 - **Gallery.** Every command with output under `ui-assets/` updates `ui-assets/index.html`: all images of the
   project, earlier variants included, with picks, discards and notes.
-  - The first time a command prints `gallery: undecided for this project`, ask the user once with AskUserQuestion
-    whether to keep the gallery: **On (Recommended)**, a page with every generated image to browse and pick from, or
-    **Off**. Run `python3 $K gallery on` or `python3 $K gallery off` from the project root and don't ask again for
-    that project. The answer is stored per project, so it survives new sessions.
+  - The first time a command prints `gallery: undecided for this project`, ask the user once with your interactive
+    question tool (`AskUserQuestion` in Claude Code, `ask_question` in Antigravity) whether to keep the gallery:
+    **On (Recommended)**, a page with every generated image to browse and pick from, or **Off**. Run
+    `python3 $K gallery on` or `python3 $K gallery off` from the project root and don't ask again for that project. The
+    answer is stored per project, so it survives new sessions.
   - When the gallery is on, give the user the page's path with every set of variants. If they want to pick on the
     page, start `python3 $K gallery serve` in the background and give them its URL.
   - Before acting on a variant group, run `python3 $K gallery picks` and follow the picks and notes it lists. When the

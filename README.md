@@ -1,6 +1,6 @@
 # gpt-ui-assets
 
-A [Claude Code](https://claude.com/claude-code) skill that designs **platform-native** screens for phones, tablets,
+A [Claude Code](https://claude.com/claude-code) and [Antigravity](https://antigravity.google) skill that designs **platform-native** screens for phones, tablets,
 foldables, desktop apps and the web with GPT image models, and turns an approved design into **production assets and
 a 1:1 build**. It runs on an OpenAI-compatible API key or on the **local Codex CLI** with your ChatGPT plan.
 
@@ -12,11 +12,11 @@ cropped out of the screenshot. You also get:
 - theme code and fonts measured from the pixels;
 - a screenshot diff that tells you exactly what your built screen gets wrong.
 
-Claude is the driver. GPT is one instrument, and each job goes to whatever does it best:
+Your coding agent (Claude Code or Antigravity) is the driver. GPT is one instrument, and each job goes to whatever does it best:
 - **GPT image:** mockups, painterly art, raster frames.
 - **GPT vision:** inventory, critique, SVG icons, vector keyframes.
 - **Local measurement:** scoring, colour matching, tracing, rigging, font matching, redlines, diffs.
-- **Claude:** reviews every result and writes the code.
+- **Your agent:** reviews every result and writes the code.
 
 <p align="center">
   <a href="docs/video/gpt-ui-assets-promo.mp4"><img src="docs/images/00-promo.webp" width="720" alt="Watch the 66-second promo"></a>
@@ -134,24 +134,38 @@ else) and shows reference sheets. Google Play gets frameless 9:16 shots that put
 
 ## Install
 
-**As a plugin** (recommended):
+**Claude Code — as a plugin** (recommended):
 ```
 /plugin marketplace add Shakibuzzaman3104/gpt-ui-assets
 /plugin install gpt-ui-assets@gpt-ui-assets
 ```
 
+**Antigravity — as a plugin** (recommended):
+```bash
+agy plugin install https://github.com/Shakibuzzaman3104/gpt-ui-assets
+```
+Or link a local clone so that `git pull` updates it:
+```bash
+git clone https://github.com/Shakibuzzaman3104/gpt-ui-assets.git ~/src/gpt-ui-assets
+ln -s ~/src/gpt-ui-assets ~/.gemini/config/plugins/gpt-ui-assets
+```
+
 **Or as a plain skill**, linked so that `git pull` updates it:
 ```bash
 git clone https://github.com/Shakibuzzaman3104/gpt-ui-assets.git ~/src/gpt-ui-assets
+# Claude Code
 ln -s ~/src/gpt-ui-assets/skills/gpt-ui-assets ~/.claude/skills/gpt-ui-assets
+# Antigravity (global)
+ln -s ~/src/gpt-ui-assets/skills/gpt-ui-assets ~/.gemini/config/skills/gpt-ui-assets
 ```
 A copied folder (`cp -r`) silently stays on the version you copied.
 
 Then install the Python dependencies (Python 3.9+):
 ```bash
-pip install -r ~/.claude/skills/gpt-ui-assets/scripts/requirements.txt   # requests, pillow, numpy
-pip install vtracer scipy fonttools playwright                          # optional extras
+pip install -r ~/src/gpt-ui-assets/skills/gpt-ui-assets/scripts/requirements.txt   # requests, pillow, numpy
+pip install vtracer scipy fonttools playwright                                     # optional extras
 ```
+(When installed as a plugin, `scripts/requirements.txt` and `scripts/gptkit.py` live inside the plugin's `skills/gpt-ui-assets/` directory.)
 These optional tools are used when present:
 - **Headless Chrome/Chromium:** SVG rendering with alpha, lottie-web previews.
 - **The Android SDK's `aapt2`:** validates every VectorDrawable, adaptive icon and AVD.
@@ -159,15 +173,15 @@ These optional tools are used when present:
 
 ## Configure
 
-Pick a backend. The skill asks on first use, or run the setup yourself:
+Pick a backend. The skill asks on first use, or run the setup yourself (where `$K` is `<skill-dir>/scripts/gptkit.py`):
 ```bash
-python3 ~/.claude/skills/gpt-ui-assets/scripts/gptkit.py setup      # shows which backends are ready
+python3 "$K" setup      # shows which backends are ready
 ```
 
 - **API key** (best for pixel-exact asset work). The OpenAI API or any **OpenAI-compatible** endpoint that exposes
   `/images/generations`, `/images/edits` and `/responses`:
   ```bash
-  pbpaste | python3 .../gptkit.py setup --backend api --api-key-stdin   # never echoes or logs the key
+  pbpaste | python3 "$K" setup --backend api --api-key-stdin   # never echoes or logs the key
   ```
   or write `~/.config/gptkit/env` yourself (`chmod 600`):
   ```ini
@@ -186,28 +200,28 @@ python3 ~/.claude/skills/gpt-ui-assets/scripts/gptkit.py setup      # shows whic
 With `GPTKIT_BACKEND=auto` (the default), an API key wins and the Codex CLI is used when there is none. Check
 everything with:
 ```bash
-python3 ~/.claude/skills/gpt-ui-assets/scripts/gptkit.py doctor
+python3 "$K" doctor
 ```
 
 **House style.** Every new design is a clean, decluttered, modern UI with artwork only where it carries meaning, no
 ads and an invented product name unless your brief says otherwise. Put your own standing art direction in
 `GPTKIT_HOUSE_STYLE` (or `off`); `--no-house-style` skips it once.
 
-**Viewer.** The optional `attachment-preview` mod (in `mods/`) shows every picture the kit prints in a terminal pane:
-variant grids, up to four picks side by side, transparent assets on checker, light or dark backdrops, icon contact
-sheets, and the aspect and design QA of each picture. Install it with
+**Viewer.** For Claude Code, the optional `attachment-preview` mod (in `mods/`) shows every picture the kit prints in a
+terminal pane: variant grids, up to four picks side by side, transparent assets on checker, light or dark backdrops,
+icon contact sheets, and the aspect and design QA of each picture. Install it with
 `/plugin install attachment-preview@gpt-ui-assets`.
 
 **Gallery.** Everything the kit makes goes under `ui-assets/` in your project, and `ui-assets/index.html` shows all of
 it on one page: every variant, candidate, icon and store shot, grouped by screen and run, with the prompt, the
-checks the kit ran and any earlier variants a re-run wrote over. Pick, discard or leave a note on any image, and Claude
-reads your choices before the next step. Open the file directly to browse, or run `gptkit.py gallery serve` to save
-picks from the page. Picked and final files are committed; candidates, discards and thumbnails are gitignored. Claude
-asks once per project whether you want it (it's on by default), and `gallery off` turns it off.
+checks the kit ran and any earlier variants a re-run wrote over. Pick, discard or leave a note on any image, and your
+agent reads your choices before the next step. Open the file directly to browse, or run `gptkit.py gallery serve` to
+save picks from the page. Picked and final files are committed; candidates, discards and thumbnails are gitignored. Your
+agent asks once per project whether you want it (it's on by default), and `gallery off` turns it off.
 
 ## Use
 
-Just talk to Claude:
+Just talk to your agent:
 
 > Design an Android budgeting app home screen with GPT: this month's balance, spending by category, recent
 > transactions and an add-expense button, in warm coral and cream with a friendly piggy-bank mascot.
@@ -218,10 +232,10 @@ Just talk to Claude:
 
 > Make the mascot bounce, and animate the flame as an animated vector.
 
-Claude designs with native components for your platform and device, critiques each variant before showing it, and on "go
-ahead" does the rest: inventories and forges the assets, reviews every result, exports to your platform, matches the
+Your agent designs with native components for your platform and device, critiques each variant before showing it, and on
+"go ahead" does the rest: inventories and forges the assets, reviews every result, exports to your platform, matches the
 fonts, generates theme code, builds the screen and diffs a screenshot of it against the design until it matches. You
-can also start from a design made in the ChatGPT app or anywhere else: give Claude the image.
+can also start from a design made in the ChatGPT app or anywhere else: give your agent the image.
 
 ## How it stays 1:1
 
@@ -257,7 +271,8 @@ The measurements behind every rule are in [`references/api-findings.md`](skills/
 ## Layout
 
 - `skills/gpt-ui-assets/SKILL.md` is a short router: the rules that hold in every phase and which reference to read.
-  Each phase's details are in `skills/gpt-ui-assets/references/`, loaded only when Claude reaches that phase.
+  Each phase's details are in `skills/gpt-ui-assets/references/`, loaded only when the agent reaches that phase.
+- `.antigravity-plugin/plugin.json` and `.claude-plugin/plugin.json` are the plugin manifests for Antigravity and Claude Code.
 - `skills/gpt-ui-assets/scripts/gptkit.py` is the CLI (`python3 gptkit.py <cmd> -h`); the code is the
   `scripts/gptkit/` package, one module per area.
 - `mods/attachment-preview/` is the optional viewer mod.

@@ -149,6 +149,18 @@ def test_config_dir_and_unreadable():
                 assert "can't read config file" in str(raises(K._config, SystemExit))
         finally:
             K.Path.read_text = saved
+        saved_is_dir = K.Path.is_dir
+
+        def stat_denied(self, *a, **k):
+            raise PermissionError(1, "Operation not permitted", str(self))
+        K.Path.is_dir = stat_denied
+        try:
+            with env(GPTKIT_CONFIG=None, GPTKIT_API_KEY="sk-sandbox"):
+                assert K._config()["key"] == "sk-sandbox"
+            with env(GPTKIT_CONFIG=str(bad)):
+                assert "can't read config file" in str(raises(K._config, SystemExit))
+        finally:
+            K.Path.is_dir = saved_is_dir
 
 
 def test_auth_no_key_exit_and_small_helpers():
