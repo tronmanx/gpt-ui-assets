@@ -92,6 +92,8 @@ def serve(gdir, port=8765, open_browser=False):
     handler = type("GalleryHandler", (_Handler,), {"gdir": gdir, "port": port})
     httpd = _Server(("127.0.0.1", port), partial(handler, directory=str(gdir.parent)))
     url = f"http://127.0.0.1:{port}/{GALLERY_DIR}/index.html"
+    from .gallery import _record_picker
+    _record_picker(gdir, url)
     print(f"gallery: {url}  (Ctrl-C stops it; picks and notes are saved to {gdir / 'manifest.json'})", flush=True)
     if open_browser:
         webbrowser.open(url)

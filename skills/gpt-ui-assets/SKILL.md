@@ -158,8 +158,15 @@ python3 $K compare ui-assets/build/home shot.png               # also flags wron
     **On (Recommended)**, a page with every generated image to browse and pick from, or **Off**. Run
     `python3 $K gallery on` or `python3 $K gallery off` from the project root and don't ask again for that project. The
     answer is stored per project, so it survives new sessions.
-  - When the gallery is on, give the user the page's path with every set of variants. If they want to pick on the
-    page, start `python3 $K gallery serve` in the background and give them its URL.
+  - When a run leaves two or more undecided options for one screen or asset, the kit opens the picker by itself: it
+    starts `gallery serve` in the background on the project's own port and opens the page, at most once a minute (a
+    single locked render or a contact sheet never opens it). The page refreshes on its own. Give the user the
+    `gallery: picker <url>` line; a status line can show it all session from `~/.cache/gptkit/pickers/<port>.json`.
+    `python3 $K gallery open` reopens it; `GPTKIT_GALLERY_OPEN=0` stops the automatic open.
+  - **Picks made on the page must reach you.** Whenever the picker is open, run `python3 $K gallery watch <project>`
+    as a watched background command (Claude Code: the Monitor tool, re-armed when it expires). It prints one line per
+    pick, discard or note as the user makes it; act on those lines as the user's answer at the checkpoint.
+  - Contact sheets made with `sheet --out` (`sheet_*`) are comparisons, never options: they have no Pick button.
   - Before acting on a variant group, run `python3 $K gallery picks` and follow the picks and notes it lists. When the
     user picks in the chat instead, record it with `python3 $K gallery set <file> picked` (and `discarded` for any
     they reject), so the page stays the record. Picking a forge candidate this way runs `pick` for you.

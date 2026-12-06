@@ -14,6 +14,7 @@ Config (environment variables win over the config file ~/.config/gptkit/env, KEY
   GPTKIT_BUDGET_USD                   refuse a command whose plan estimate exceeds this
   GPTKIT_GALLERY                      on | off: force the ui-assets gallery for every project (default: per project,
                                       set with `gallery on|off`; undecided behaves as on)
+  GPTKIT_GALLERY_OPEN                 0 | off: do not open the picker page in the browser after a command adds images
   GPTKIT_LEDGER                       cost ledger path, default ~/.cache/gptkit/ledger.jsonl
   GPTKIT_CONFIG                       config file path, default ~/.config/gptkit/env
   GPTKIT_RETRIES                      retries per API call on 408/429/5xx and transport errors, default 2
