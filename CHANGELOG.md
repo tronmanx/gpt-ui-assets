@@ -2,7 +2,7 @@
 
 All notable changes to gpt-ui-assets. Versions follow [semantic versioning](https://semver.org).
 
-## Unreleased
+## 5.10.0 (2026-12-06)
 
 ### Added
 - **The picker opens by itself.** When a command adds images to the gallery, the kit starts `gallery serve` in the
@@ -14,6 +14,11 @@ All notable changes to gpt-ui-assets. Versions follow [semantic versioning](http
   session, so choices made in the browser reach the conversation.
 - **Picker address for status lines.** A running picker writes `~/.cache/gptkit/pickers/<port>.json` (url, project).
 - Contact sheets (`sheet_*`) are a `sheet` kind with their own filter and no Pick or Discard.
+- **A picker page built for deciding.** `ui-assets/index.html` opens on "To decide": each screen's options side by
+  side and large, always-visible Pick and Discard, a "Tell Claude what to change" note, and sidebar views for picked
+  designs, all designs, assets, sheets and everything. Works served and opened from disk, light and dark.
+- **Native Antigravity plugin** (`.antigravity-plugin/plugin.json`) alongside the Claude Code one; the skill names
+  each agent's question tool.
 
 ## 5.9.0 (2026-11-25)
 
