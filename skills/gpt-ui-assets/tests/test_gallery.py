@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -16,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 os.environ.setdefault("GPTKIT_CODEX", "none")  # the offline tests never reach a real Codex CLI
 os.environ.setdefault("GPTKIT_LEDGER", "off")  # nor append mocked calls to the user's cost ledger
 os.environ.pop("GPTKIT_GALLERY", None)
+os.environ["GPTKIT_PICKER_DIR"] = os.path.join(tempfile.gettempdir(), "gptkit-test-pickers")
 from PIL import Image  # noqa: E402
 
 import gptkit as K  # noqa: E402
@@ -427,3 +429,54 @@ def run():
 
 if __name__ == "__main__":
     run()
+
+
+def test_open_picker_starts_server_once_and_debounces():
+    from unittest import mock
+    from gptkit import gallery as G
+    with Project() as p:
+        png(p.ua / "design/home/mockup_v1.png")
+        cli("gallery", "on", p.root)
+        assert G.gallery_port(p.ua) == G.gallery_port(p.ua) and 8765 <= G.gallery_port(p.ua) < 8965
+        with mock.patch("subprocess.Popen") as popen, mock.patch("webbrowser.open") as wb, \
+                mock.patch.object(G, "_listening", return_value=False), mock.patch("time.sleep"):
+            G.open_picker(p.ua)  # inside a test run the automatic open stays quiet
+            assert not popen.called and not wb.called
+            G.open_picker(p.ua, force=True)
+            assert popen.call_args[0][0][2:4] == ["gallery", "serve"] and wb.call_count == 1
+            assert (p.ua / ".last-open").exists() and ".last-open" in (p.ua / ".gitignore").read_text()
+        cli("gallery", "off", p.root)
+        with mock.patch("webbrowser.open") as wb:
+            G.open_picker(p.ua, force=True)
+            assert not wb.called
+
+
+def test_sheets_are_not_options_and_open_needs_a_choice():
+    from gptkit import gallery as G
+    with Project() as p:
+        (p.ua / "design/home").mkdir(parents=True)
+        (p.ua / "design/home/design.json").write_text("{}")
+        png(p.ua / "design/home/mockup_v1.png")
+        png(p.ua / "design/home/sheet_ab.png")
+        cli("gallery", "on", p.root)
+        m, _ = G.gallery_index(p.ua)
+        sheet = m["entries"]["ui-assets/design/home/sheet_ab.png"]
+        assert sheet["kind"] == "sheet" and not sheet["choice"]
+        assert not G.has_open_choice(m, 0)  # one option and a sheet: nothing to pick
+        png(p.ua / "design/home/mockup_v2.png")
+        m, _ = G.gallery_index(p.ua)
+        assert G.has_open_choice(m, 0)
+        assert not G.has_open_choice(m, time.time() + 60)  # older options than this run don't reopen it
+        G.gallery_set(p.ua, p.ua / "design/home/mockup_v1.png", "picked", None)
+        assert not G.has_open_choice(G.load_gallery(p.ua), 0)
+
+
+def test_watch_reports_picks_and_notes():
+    from gptkit import gallery as G
+    old = {"a.png": {"state": "new", "unit": "design/home", "group": "mockup", "label": "v1"},
+           "b.png": {"state": "new", "unit": "design/home", "group": "mockup", "label": "v2"}}
+    new = {"a.png": dict(old["a.png"], state="picked"), "b.png": dict(old["b.png"], note="bigger numbers"),
+           "c.png": {"state": "new", "unit": "design/home", "group": "mockup", "label": "v3"}}
+    lines = list(G._pick_events(old, new))
+    assert lines[0].startswith("picked: a.png") and lines[1] == "note: b.png  (design/home · mockup v2): bigger numbers"
+    assert len(lines) == 2

@@ -177,6 +177,8 @@ def classify_output(p, root, top, cache):
     d, stem = p.parent, p.stem
     base, label = _variant_split(stem)
     out = {"unit": d, "group": base, "label": label or stem, "choice": bool(label), "final": False, "kind": "other"}
+    if stem.startswith("sheet_"):  # a contact sheet made by `sheet --out`: a comparison, never an option
+        return dict(out, kind="sheet", group="comparison sheets", label=stem, choice=False)
     icon_root = _ancestor_with_file(d, top, "appicon.json", cache)
     if icon_root:
         if p.name not in APPICON_FINALS:
@@ -456,7 +458,7 @@ def gallery_archive(gdir, paths):
 
 def _write_gitignore(gdir, m):
     """Commit the manifest and the picked and final files; leave out thumbnails, history, discards and unpicked variants."""
-    ignored = [".thumbs/", ".history/", ".lock", "**/review/", "**/*_critique.png", "**/*_raw.png"]
+    ignored = [".thumbs/", ".history/", ".lock", ".last-open", "**/review/", "**/*_critique.png", "**/*_raw.png"]
     for rel, e in sorted(m["entries"].items()):
         if e.get("history") or not rel.startswith(GALLERY_DIR + "/"):
             continue
@@ -634,8 +636,83 @@ def after_command(run):
         if gallery_decision(gdir) is None:
             print("gallery: undecided for this project. Ask the user whether to keep the asset dashboard "
                   "(recommended), then run `gallery on` or `gallery off`.", file=sys.stderr)
+        if new and has_open_choice(m, run.get("started", 0)):
+            open_picker(gdir)
+        elif _listening(gallery_port(gdir)):
+            print(f"gallery: picker {picker_url(gdir)}", file=sys.stderr)
     except Exception as e:  # noqa: BLE001
         print(f"gallery: not updated ({type(e).__name__}: {e})", file=sys.stderr)
+
+
+def gallery_port(gdir):
+    """A stable port per project, so two projects' pickers never share a server."""
+    import zlib
+    return 8765 + zlib.crc32(str(Path(gdir).resolve()).encode()) % 200
+
+
+def picker_url(gdir):
+    return f"http://127.0.0.1:{gallery_port(gdir)}/{GALLERY_DIR}/index.html"
+
+
+def _undecided_option(e):
+    return e.get("choice") and e.get("state") == "new" and not e.get("history") and e.get("kind") != "sheet"
+
+
+def has_open_choice(m, since):
+    """True when this run left a screen or asset with two or more undecided options: something to pick."""
+    picked = {e.get("unit_path") for e in m["entries"].values() if e.get("state") == "picked" and e.get("choice")}
+    entries = [e for e in m["entries"].values() if _undecided_option(e) and e.get("unit_path") not in picked]
+    units = {e.get("unit_path") for e in entries if e.get("mtime", 0) >= since - 1}
+    return any(sum(e.get("unit_path") == u for e in entries) >= 2 for u in units)
+
+
+def _record_picker(gdir, url):
+    """Remember the running picker so a status line can show its address for the whole session."""
+    d = Path(os.environ.get("GPTKIT_PICKER_DIR") or Path.home() / ".cache/gptkit/pickers")
+    f = d / f"{gallery_port(gdir)}.json"
+    with contextlib.suppress(OSError):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps({"url": url, "project": str(Path(gdir).resolve().parent),
+                                 "port": gallery_port(gdir), "updated": _utc_now()}))
+
+
+def _listening(port):
+    import socket
+    with contextlib.suppress(OSError), socket.create_connection(("127.0.0.1", port), timeout=0.3):
+        return True
+    return False
+
+
+def open_picker(gdir, force=False):
+    """Start the picker server for this project if it is not running, then open its page (at most once a minute)."""
+    if gallery_decision(gdir) == "off" or (not force and (
+            os.environ.get("GPTKIT_GALLERY_OPEN", "").strip().lower() in ("0", "off", "false", "no")
+            or os.environ.get("CI") or "unittest" in sys.modules or "pytest" in sys.modules)):
+        return
+    import subprocess
+    import webbrowser
+    gdir = Path(gdir).resolve()
+    port = gallery_port(gdir)
+    if not _listening(port):
+        script = Path(__file__).resolve().parent.parent / "gptkit.py"
+        subprocess.Popen([sys.executable, str(script), "gallery", "serve", str(gdir.parent), "--port", str(port)],
+                         cwd=str(gdir.parent), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        for _ in range(30):
+            if _listening(port):
+                break
+            time.sleep(0.1)
+    url = picker_url(gdir)
+    _record_picker(gdir, url)
+    stamp = gdir / ".last-open"
+    try:
+        recent = time.time() - stamp.stat().st_mtime < 60
+    except OSError:
+        recent = False
+    if force or not recent:
+        stamp.touch()
+        webbrowser.open(url)
+    print(f"gallery: picker {url}", file=sys.stderr)
 
 
 # ---- the gallery command --------------------------------------------------------------------------------------------
@@ -706,7 +783,15 @@ def cmd_gallery(a):
         if gallery_decision(gdir) == "off":
             sys.exit("gptkit gallery: the gallery is off for this project; `gallery on` turns it back on")
         gallery_index(gdir)
-        serve(gdir, a.port, a.open)
+        serve(gdir, a.port or gallery_port(gdir), a.open)
+    if g == "watch":
+        watch_picks(gdir, a.interval)
+        return
+    if g == "open":
+        if gallery_decision(gdir) == "off":
+            sys.exit("gptkit gallery: the gallery is off for this project; `gallery on` turns it back on")
+        gallery_index(gdir)
+        open_picker(gdir, force=True)
 
 
 def _gallery_parsers(sub):
@@ -725,6 +810,52 @@ def _gallery_parsers(sub):
     q = gsub.add_parser("picks", help="list the user's picks, discards and notes, newest first")
     q.add_argument("dir", nargs="?"); q.add_argument("--json", action="store_true")
     q = gsub.add_parser("serve", help="serve the dashboard on 127.0.0.1 so picks and notes made on the page are saved")
-    q.add_argument("dir", nargs="?"); q.add_argument("--port", type=int, default=8765)
+    q.add_argument("dir", nargs="?")
+    q.add_argument("--port", type=int, default=None, help="default: a stable port per project (8765-8964)")
     q.add_argument("--open", action="store_true", help="open the page in the default browser")
+    q = gsub.add_parser("open", help="start the picker server in the background if needed and open its page")
+    q.add_argument("dir", nargs="?")
+    q = gsub.add_parser("watch", help="print each pick, discard and note made on the page as it happens (for a monitor)")
+    q.add_argument("dir", nargs="?"); q.add_argument("--interval", type=float, default=1.0)
     p.set_defaults(fn=cmd_gallery)
+
+
+def _pick_events(old, new):
+    for rel, e in new.items():
+        if e.get("history"):
+            continue
+        o = old.get(rel, {})
+        where = f"{e.get('unit', '')} · {e.get('group', '')} {e.get('label', '')}".strip()
+        if e.get("state") != o.get("state", "new") and (o or e.get("state") != "new"):
+            yield f"{'undecided' if e['state'] == 'new' else e['state']}: {rel}  ({where})"
+        if (e.get("note") or "") != (o.get("note") or "") and e.get("note"):
+            yield f"note: {rel}  ({where}): {e['note']}"
+
+
+def watch_picks(gdir, interval=1.0):
+    """Print one line per change of state or note in manifest.json, until stopped."""
+    f = Path(gdir) / "manifest.json"
+    def read():
+        try:
+            return json.loads(f.read_text()).get("entries", {})
+        except (OSError, ValueError):
+            return None
+    old, stamp = read() or {}, None
+    print(f"gallery: watching picks in {f}", flush=True)
+    try:
+        while True:
+            time.sleep(interval)
+            try:
+                st = f.stat().st_mtime
+            except OSError:
+                continue
+            if st == stamp:
+                continue
+            stamp, new = st, read()
+            if new is None:
+                continue
+            for line in _pick_events(old, new):
+                print(line, flush=True)
+            old = new
+    except KeyboardInterrupt:
+        pass

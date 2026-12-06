@@ -2,6 +2,19 @@
 
 All notable changes to gpt-ui-assets. Versions follow [semantic versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+- **The picker opens by itself.** When a command adds images to the gallery, the kit starts `gallery serve` in the
+  background on a stable per-project port (8765-8964) and opens the page in the browser, at most once a minute
+  (parallel variants share one tab; the page refreshes itself). `gallery open` reopens it; `GPTKIT_GALLERY_OPEN=0`,
+  `CI` or a test run skip it, and an off gallery never opens. `gallery serve` now defaults to the project's port.
+  It opens only when the run left two or more undecided options in one unit, never for a locked render or a sheet.
+- **`gallery watch`** prints one line per pick, discard or note made on the page, for a monitor in the agent's
+  session, so choices made in the browser reach the conversation.
+- **Picker address for status lines.** A running picker writes `~/.cache/gptkit/pickers/<port>.json` (url, project).
+- Contact sheets (`sheet_*`) are a `sheet` kind with their own filter and no Pick or Discard.
+
 ## 5.9.0 (2026-11-25)
 
 ### Added

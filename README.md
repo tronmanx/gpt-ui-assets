@@ -215,9 +215,11 @@ icon contact sheets, and the aspect and design QA of each picture. Install it wi
 **Gallery.** Everything the kit makes goes under `ui-assets/` in your project, and `ui-assets/index.html` shows all of
 it on one page: every variant, candidate, icon and store shot, grouped by screen and run, with the prompt, the
 checks the kit ran and any earlier variants a re-run wrote over. Pick, discard or leave a note on any image, and your
-agent reads your choices before the next step. Open the file directly to browse, or run `gptkit.py gallery serve` to
-save picks from the page. Picked and final files are committed; candidates, discards and thumbnails are gitignored. Your
-agent asks once per project whether you want it (it's on by default), and `gallery off` turns it off.
+agent reads your choices before the next step. When a run leaves options to choose between, the kit starts the picker
+server for the project and opens the page in your browser (`GPTKIT_GALLERY_OPEN=0` turns that off; `gallery open`
+reopens it), so picks on the page are saved, and `gallery watch` streams them back to your agent as you click. Picked
+and final files are committed; candidates, discards and thumbnails are gitignored. Your agent asks once per project
+whether you want it (it's on by default), and `gallery off` turns it off.
 
 ## Use
 
